@@ -106,30 +106,18 @@ message RpcMeta {
     optional int64 correlation_id = 4;
     optional int32 attachment_size = 5;
     optional ChunkInfo chuck_info = 6;
-    optional HuluMeta hulu_meta = 100;
 };
 message RpcRequestMeta {
     required string service_name = 1;
     required string method_name = 2;
     optional int64 log_id = 3;
-    optional HuluRequestMeta hulu_request_meta = 100;
 };
 message RpcResponseMeta {
     optional int32 error_code = 1;
     optional string error_text = 2;
-    optional HuluResponseMeta hulu_response_meta = 100;
 };
 ```
 因为只是将100这个序号保留给Hulu使用，因此Hulu可以自由决定是否添加这些字段，以及使用什么样的名字。其余实现使用的proto中不存在这些定义，会直接作为Unknown字段忽略。
-
-当前分配的序号如下
-
-序号
-实现
-* 100
-Hulu
-* 101
-Sofa
 
 ##### 数据 #####
 自定义的Protobuf Message。用于存放参数或返回结果。
