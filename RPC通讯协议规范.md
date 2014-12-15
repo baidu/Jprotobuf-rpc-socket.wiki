@@ -154,7 +154,7 @@ messsage ChunkInfo {
 * 0
 不压缩
 * 1
-使用Snappy 1.0.5
+使用Snappy 1.0.5(暂不支持)
 * 2
-使用gzip(暂不支持)
+使用gzip
  
