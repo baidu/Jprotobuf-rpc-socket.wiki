@@ -88,3 +88,70 @@ public class EchoServiceImpl {
 	rpcServer.start(1031);
 ```
 上面的代码实现把 EchoServiceImpl 的RPC服务发布出去
+
+#### 附件功能 ####
+由于protobuf不适合大数据的序列化传输，针对附件需求的提供的方案如下：
+
+##### 客户端开发 #####
+```java
+    @ProtobufRPC(serviceName = "echoService", onceTalkTimeout = 450, 
+            attachmentHandler = EchoClientAttachmentHandler.class, logIDGenerator = EchoLogIDGenerator.class)
+    EchoInfo echoWithAttachement(EchoInfo info);
+```
+EchoClientAttachmentHandler实现示例如下：
+```java
+public class EchoClientAttachmentHandler implements ClientAttachmentHandler {
+
+    private byte[] attachment = EchoClientAttachmentHandler.class.getName().getBytes();
+
+    /*
+     * (non-Javadoc)
+     * 
+     * @see
+     * com.baidu.jprotobuf.pbrpc.AttachmentHandler#handleRequest(java.lang.String
+     * , java.lang.String, java.lang.Object[])
+     */
+    public byte[] handleRequest(String serviceName, String methodName, Object... params) {
+        return attachment;
+    }
+
+    /*
+     * (non-Javadoc)
+     * 
+     * @see
+     * com.baidu.jprotobuf.pbrpc.ClientAttachmentHandler#handleResponse(byte[],
+     * java.lang.String, java.lang.String, java.lang.Object[])
+     */
+    public void handleResponse(byte[] response, String serviceName, String methodName, Object... params) {
+        Assert.assertEquals(EchoServerAttachmentHandler.class.getName(), new String(response));
+
+    }
+
+}
+```
+##### 服务端开发 #####
+```java
+    @ProtobufRPCService(serviceName = "echoService", methodName = "echoWithAttachement", 
+            attachmentHandler = EchoServerAttachmentHandler.class)
+    public EchoInfo dealWithAttachement(EchoInfo info) {
+        return doEcho(info);
+    }
+```
+EchoServerAttachmentHandler实现示例如下：
+```java
+public class EchoServerAttachmentHandler implements ServerAttachmentHandler {
+
+    /*
+     * (non-Javadoc)
+     * 
+     * @see
+     * com.baidu.jprotobuf.pbrpc.ServerAttachmentHandler#handleAttachement(byte
+     * [], java.lang.String, java.lang.String, java.lang.Object[])
+     */
+    public byte[] handleAttachement(byte[] response, String serviceName, String methodName, Object... params) {
+        Assert.assertEquals(EchoClientAttachmentHandler.class.getName(), new String(response));
+        return EchoServerAttachmentHandler.class.getName().getBytes();
+    }
+
+}
+```
