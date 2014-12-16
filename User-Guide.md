@@ -155,3 +155,18 @@ public class EchoServerAttachmentHandler implements ServerAttachmentHandler {
 
 }
 ```
+
+#### 压缩功能支持 ####
+
+开启压缩功能比较简单
+只需要在客户端指定压缩设置即可，目前支持GZIP和SNAPPY两种
+
+```java
+    @ProtobufRPC(serviceName = "echoService", onceTalkTimeout = 1500, compressType = CompressType.GZIP,
+            attachmentHandler = EchoClientAttachmentHandler.class, logIDGenerator = EchoLogIDGenerator.class)
+    EchoInfo echoGzip(EchoInfo info);
+    
+    @ProtobufRPC(serviceName = "echoService", onceTalkTimeout = 1500, compressType = CompressType.Snappy,
+            attachmentHandler = EchoClientAttachmentHandler.class, logIDGenerator = EchoLogIDGenerator.class)
+    EchoInfo echoSnappy(EchoInfo info);
+```
