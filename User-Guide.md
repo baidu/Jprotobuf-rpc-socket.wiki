@@ -170,3 +170,64 @@ public class EchoServerAttachmentHandler implements ServerAttachmentHandler {
             attachmentHandler = EchoClientAttachmentHandler.class, logIDGenerator = EchoLogIDGenerator.class)
     EchoInfo echoSnappy(EchoInfo info);
 ```
+
+#### 负载均衡功能支持 ####
+该功能在2.16版本之后支持，由HaProtobufRpcProxy 支持
+
+HaProtobufRpcProxy的服务列表需要NamingService接口支持
+```java
+public interface NamingService {
+
+    /**
+     * get server list from naming service.
+     * @return server list.
+     * @throws Exception in case of any exception
+     */
+    List<InetSocketAddress> list() throws Exception;
+  
+}
+```
+
+下面是一个使用示例：
+HaProtobufRpcProxy 的构建非常简单，代码如下：
+
+```java
+HaProtobufRpcProxy<EchoService> pbrpcProxy =
+                    new HaProtobufRpcProxy<EchoService>(rpcClient, EchoService.class, getNamingService());
+```
+重要说明：
+上面的代码实现没有指定负载方式，则使用轮循方式访问，权重都为1. 负载过程中如果出现某台服务出现异常，则会从队列中摘出，后台启动心跳检测程序，默认1秒一次。检测方式则只是ping接口方式。
+
+
+为了方便测试，下面通过一个模拟的NamingService接口实现
+```java
+public class DummyNamingService implements NamingService {
+    
+    private List<InetSocketAddress> list;
+    
+    /**
+     * @param list
+     */
+    public DummyNamingService(List<InetSocketAddress> list) {
+        super();
+        this.list = list;
+    }
+
+    /* (non-Javadoc)
+     * @see com.baidu.jprotobuf.pbrpc.client.ha.NamingService#list()
+     */
+    public List<InetSocketAddress> list() throws Exception {
+        return list;
+    }
+
+}
+		// 使用示例
+        address = new InetSocketAddress(1035);
+        list.add(address);
+
+        namingService = new DummyNamingService(list);
+
+```
+
+更多示例请参见 单元测试代码：com.baidu.jprotobuf.pbrpc.client.ha.HaEchoServiceTest
+
