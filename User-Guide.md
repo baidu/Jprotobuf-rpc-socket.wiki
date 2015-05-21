@@ -194,6 +194,7 @@ HaProtobufRpcProxy 的构建非常简单，代码如下：
 ```java
 HaProtobufRpcProxy<EchoService> pbrpcProxy =
                     new HaProtobufRpcProxy<EchoService>(rpcClient, EchoService.class, getNamingService());
+EchoService proxy = pbrpcProxy.proxy();
 ```
 重要说明：
 上面的代码实现没有指定负载方式，则使用轮循方式访问，权重都为1. 负载过程中如果出现某台服务出现异常，则会从队列中摘出，后台启动心跳检测程序，默认1秒一次。检测方式则只是ping接口方式。
@@ -230,4 +231,3 @@ public class DummyNamingService implements NamingService {
 ```
 
 更多示例请参见 单元测试代码：com.baidu.jprotobuf.pbrpc.client.ha.HaEchoServiceTest
-
