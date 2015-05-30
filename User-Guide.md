@@ -231,3 +231,37 @@ public class DummyNamingService implements NamingService {
 ```
 
 更多示例请参见 单元测试代码：com.baidu.jprotobuf.pbrpc.client.ha.HaEchoServiceTest
+
+
+#### Spring集成支持 ####
+该功能在2.17版本之后支持, 支持xml配置方式和注解方式两种。
+##### xml配置方式说明 #####
+**使用RpcServiceExporter暴露服务RPC server服务<br>**
+使用RpcServiceExporter，我们可以把EchoServiceImpl对象暴露成RPC服务。可以使用 RpcProxyFactoryBean 或API的方式来访问该接口。
+
+首先使用@ProtobufRPCService在我们需要发布成服务的方法进行配置
+
+```java
+public class EchoServiceImpl {
+    @ProtobufRPCService(serviceName = "echoService", methodName = "echo")
+    public EchoInfo doEcho(EchoInfo info) {
+        EchoInfo ret = new EchoInfo();
+        ret.setMessage("hello:" + info.getMessage());
+        return ret;
+    }
+```
+
+下面演示使用RpcServiceExporter来发布服务
+```xml
+	<bean id="echoService" class="com.baidu.jprotobuf.pbrpc.EchoServiceImpl"></bean>
+
+	<bean class="com.baidu.jprotobuf.pbrpc.spring.RpcServiceExporter">
+		<property name="servicePort" value="1031"></property>
+		<property name="registerServices">
+			<list>
+				<ref local="echoService" />
+			</list>
+		</property>
+	</bean>
+
+```
