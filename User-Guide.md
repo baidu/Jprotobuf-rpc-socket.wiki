@@ -262,6 +262,140 @@ public class EchoServiceImpl {
 				<ref local="echoService" />
 			</list>
 		</property>
+        <property name="connectTimeout" value="1000"></property>
 	</bean>
 
 ```
+上面的xml配置实现把EchoServiceImpl类的 doEcho方法发布成rpc服务。 服务名称:echoService 服务方法:echo 端口 1031
+
+注：RpcServiceExporter已经继承了RpcServiceOptions类，可以把所有RPC的额外配置属性
+通过属性方式进行配置.
+
+**使用RpcProxyFactoryBean进行客户端连接<br>**
+针对上面发布的服务，我们可以单独编写一个接口，代码如下：
+```java
+public interface EchoService {
+    @ProtobufRPC(serviceName = "echoService", onceTalkTimeout = 1000)
+    EchoInfo echo(EchoInfo info);
+}
+```
+
+为了把服务客户端连接到上，我们将创建一个单独的Spring容器，包含这个简单对象和链接配置位的服务：
+```xml
+	<bean id="echoServiceProxy" class="com.baidu.jprotobuf.pbrpc.spring.RpcProxyFactoryBean">
+		<property name="serviceInterface" value="com.baidu.jprotobuf.pbrpc.EchoService"></property>
+		<property name="port" value="1031"></property>
+	</bean>
+```
+
+这样Spring会动态创建一个bean名称为echoServiceProxy，接口类型为EchoService的代理类。
+
+注：RpcProxyFactoryBean已经继承了RpcClientOptions类，可以把所有RPC的额外配置属性
+通过属性方式进行配置.
+
+**使用HaRpcProxyFactoryBean进行客户端连接<br>**
+HaRpcProxyFactoryBean是对负载均衡功能的Spring集成支持。 配置也是非常简单，示例如下：
+
+```xml
+	<bean id="namingService" class="com.baidu.jprotobuf.pbrpc.spring.UrlBasedNamingService">
+		<constructor-arg>
+			<value>localhost:1031;localhost:1032;localhost:1033</value>
+		</constructor-arg>
+	</bean>
+
+
+	<bean id="echoServiceProxy" class="com.baidu.jprotobuf.pbrpc.spring.HaRpcProxyFactoryBean">
+		<property name="serviceInterface" value="com.baidu.jprotobuf.pbrpc.EchoService"></property>
+		<property name="namingService" ref="namingService"></property>
+	</bean>
+```
+
+
+##### 注解配置方式说明 #####
+注解配置方式要比xml的配置简化很多，这也是我们更推荐的一种发布方式
+
+首先无论是发布服务还是声明客户端连接，都只需要配置一次以下信息
+
+```xml
+	<bean
+		class="com.baidu.jprotobuf.pbrpc.spring.annotation.CommonAnnotationBeanPostProcessor">
+		<property name="callback">
+			<bean
+				class="com.baidu.jprotobuf.pbrpc.spring.annotation.ProtobufRpcAnnotationResolver"></bean>
+		</property>
+	</bean>
+```
+
+下面的配置是推荐给大家，以更好的使用注解发布方式
+
+```xml
+
+	<context:component-scan base-package="com.baidu.jprotobuf.pbrpc.spring">
+	</context:component-scan>
+
+	<bean
+		class="com.baidu.jprotobuf.pbrpc.spring.annotation.CommonAnnotationBeanPostProcessor">
+		<property name="callback">
+			<bean
+				class="com.baidu.jprotobuf.pbrpc.spring.annotation.ProtobufRpcAnnotationResolver"></bean>
+		</property>
+	</bean>
+
+
+```
+
+**使用@RpcExporter暴露服务RPC server服务<br>**
+```java
+@Component
+@RpcExporter(port = "1031")
+public class EchoServiceImpl {
+    @ProtobufRPCService(serviceName = "echoService", methodName = "echo")
+    public EchoInfo doEcho(EchoInfo info) {
+        EchoInfo ret = new EchoInfo();
+        ret.setMessage("hello:" + info.getMessage());
+        return ret;
+    }
+
+```
+
+**使用@RpcProxy进行客户端连接<br>**
+```java
+@Service("echoServiceClient")
+public class AnnotationEchoServiceClient {
+
+    @RpcProxy(port = "1031", host = "127.0.0.1", serviceInterface = EchoService.class, lookupStubOnStartup = false)
+    public EchoService echoService;
+}
+
+public interface EchoService {
+    @ProtobufRPC(serviceName = "echoService", onceTalkTimeout = 1000)
+    EchoInfo echo(EchoInfo info);
+}
+```
+
+**使用@HaRpcProxy进行负载均衡客户端连接<br>**
+注：使用HaRpcProxy必须需要通过NamingService接口提供服务列表，注解方式则需要在xml中进行配置，然后在注解中指定
+
+```xml
+	<bean id="namingService" class="com.baidu.jprotobuf.pbrpc.spring.UrlBasedNamingService">
+		<constructor-arg>
+			<value>localhost:1031;localhost:1032;localhost:1033</value>
+		</constructor-arg>
+	</bean>
+```
+
+```java
+@Service("echoServiceClient")
+public class AnnotationEchoServiceClient {
+
+    @HaRpcProxy(namingServiceBeanName = "namingService", serviceInterface = EchoService.class,
+            lookupStubOnStartup = false)
+    public EchoService haEchoService;
+}
+
+public interface EchoService {
+    @ProtobufRPC(serviceName = "echoService", onceTalkTimeout = 1000)
+    EchoInfo echo(EchoInfo info);
+}
+```
+更多使用示例参见 单元测试com.baidu.jprotobuf.pbrpc.spring.AnnotationRpcXmlConfigurationTest
